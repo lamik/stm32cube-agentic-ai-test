@@ -1,0 +1,13 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 66c74b0..57c569c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,6 +18,8 @@ include(cmake/components.cmake)
+ # Stubs to be able to add compiler flag overrides, e.g. -Os
+ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+   # Add additional source files here
++  app.c
++  app.h
+ )
+ 
+ target_include_directories(${CMAKE_PROJECT_NAME} PUBLIC

@@ -1,0 +1,28 @@
+diff --git a/main.c b/main.c
+index 573dce7..91fb7ac 100644
+--- a/main.c
++++ b/main.c
+@@ -16,6 +16,7 @@
+   */
+ /* Includes ------------------------------------------------------------------*/
+ #include "main.h"
++#include "app.h"
+ 
+ /* Private typedef -----------------------------------------------------------*/
+ /* Private define ------------------------------------------------------------*/
+@@ -40,10 +41,11 @@ int main(void)
+   }
+   else
+   {
+-    /*
+-      * You can start your application code here
+-      */
+-    while (1) {}
++    if (app_init() != 0)
++    {
++      return (-1);
++    }
++    app_run();
+   }
+ } /* end main */
+ 

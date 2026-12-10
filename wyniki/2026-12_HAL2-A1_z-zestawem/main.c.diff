@@ -1,0 +1,92 @@
+diff --git a/main.c b/main.c
+index 573dce7..8d7db3c 100644
+--- a/main.c
++++ b/main.c
+@@ -3,6 +3,12 @@
+   * file           : main.c
+   * brief          : Main program body
+   *                  Calls target system initialization then loop in main.
++  *
++  *                  Application:
++  *                  - user button B1 (PC13, EXTI13, rising edge) toggles LD2 (PA5)
++  *                    directly in the EXTI interrupt callback and counts presses,
++  *                  - once per second the press counter is sent over USART2
++  *                    (ST-LINK virtual COM port, 115200 8N1).
+   ******************************************************************************
+   *
+   * Copyright (c) 2025 STMicroelectronics.
+@@ -16,13 +22,43 @@
+   */
+ /* Includes ------------------------------------------------------------------*/
+ #include "main.h"
++#include <stdio.h>
+ 
+ /* Private typedef -----------------------------------------------------------*/
+ /* Private define ------------------------------------------------------------*/
++#define REPORT_PERIOD_MS      1000U  /* Counter report period over USART2 */
++#define BUTTON_DEBOUNCE_MS    50U    /* Edges closer than this are ignored */
++#define UART_TX_TIMEOUT_MS    100U
++
+ /* Private macro -------------------------------------------------------------*/
+ /* Private variables ---------------------------------------------------------*/
++static volatile uint32_t button_press_count = 0U;
++static volatile uint32_t last_press_tick = 0U;
++
+ /* Private functions prototype -----------------------------------------------*/
+ 
++/**
++  * brief:  EXTI trigger callback (overrides the weak HAL default).
++  *         HAL_EXTI_Init() installs HAL_EXTI_TriggerCallback as the handle's
++  *         trigger callback; it is called from HAL_EXTI_IRQHandler(), which the
++  *         generated EXTI13_IRQHandler() invokes.
++  */
++void HAL_EXTI_TriggerCallback(hal_exti_handle_t *hexti, hal_exti_trigger_t trigger)
++{
++  if ((hexti == mx_gpio_default_exti13_gethandle()) && (trigger == HAL_EXTI_TRIGGER_RISING))
++  {
++    uint32_t now = HAL_GetTick();
++
++    /* Simple debounce: ignore bounces of the mechanical contact */
++    if ((now - last_press_tick) >= BUTTON_DEBOUNCE_MS)
++    {
++      last_press_tick = now;
++      button_press_count++;
++      HAL_GPIO_TogglePin(LD2_PORT, LD2_PIN);
++    }
++  }
++}
++
+ /**
+   * brief:  The application entry point.
+   * retval: none but we specify int to comply with C99 standard
+@@ -40,10 +76,26 @@ int main(void)
+   }
+   else
+   {
+-    /*
+-      * You can start your application code here
+-      */
+-    while (1) {}
++    hal_uart_handle_t *huart = mx_usart2_uart_gethandle();
++    uint32_t next_report = HAL_GetTick() + REPORT_PERIOD_MS;
++    char msg[48];
++
++    while (1)
++    {
++      if ((int32_t)(HAL_GetTick() - next_report) >= 0)
++      {
++        next_report += REPORT_PERIOD_MS;
++
++        /* 32-bit aligned read is atomic on Cortex-M */
++        uint32_t count = button_press_count;
++        int len = snprintf(msg, sizeof(msg), "Presses: %lu\r\n", (unsigned long)count);
++
++        if (len > 0)
++        {
++          (void)HAL_UART_Transmit(huart, msg, (uint32_t)len, UART_TX_TIMEOUT_MS);
++        }
++      }
++    }
+   }
+ } /* end main */
+ 

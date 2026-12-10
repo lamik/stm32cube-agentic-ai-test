@@ -1,0 +1,21 @@
+# Polecenia CubeMX2 (cube mx / cube cube-agentic-ai-mx2-skill) wykonane przez agenta,
+# wyciag z logu przebiegu, w kolejnosci. Sciezki zamienione na wzgledne (. = folder projektu).
+# To zapis tego, co zrobil agent, a nie skrypt do bezmyslnego uruchomienia.
+
+cd . && grep -qE "^isReadOnlyIoc2 = true" NUCLEO-C562RE.ioc2; echo ro=$?; cube cube-agentic-ai-mx2-skill --check-pins -p "./NUCLEO-C562RE.ioc2" --pins PA5,PC13,PA2,PA3
+
+cube --with 1.2.0 mx parts get-mounted-parts -p "./NUCLEO-C562RE.ioc2" > "${TMPDIR:-/tmp}/parts.json" 2>&1; cube node -e 'const s=require("fs").readFileSync("${TMPDIR:-/tmp}/parts.json","utf8");const i=s.indexOf("{");const j=JSON.parse(s.slice(i));const d=JSON.stringify(j);console.log(d.length);for(const m of d.matchAll(/.{0,200}(LD2|B1|LED|USER|Button)[^"]{0,40}.{0,250}/gi)) console.log("--",m[0])' | head -40
+
+P="./NUCLEO-C562RE.ioc2"; cube --with 1.2.0 mx pinout assign-signal -p "$P" --pin PA5 --signal GPIO > "${TMPDIR:-/tmp}/c5ledger/w1.txt" 2>&1 && cube --with 1.2.0 mx pinout assign-signal -p "$P" --pin PC13 --signal GPIO >> "${TMPDIR:-/tmp}/c5ledger/w1.txt" 2>&1 && cube --with 1.2.0 mx peripherals enable -p "$P" --peripheral USART2 --mode Async >> "${TMPDIR:-/tmp}/c5ledger/w1.txt" 2>&1 && cube --with 1.2.0 mx project save -p "$P" >> "${TMPDIR:-/tmp}/c5ledger/w1.txt" 2>&1; echo rc=$?; grep -oE '"status": ?"[a-z]+"|"message": ?"[^"]{0,200}"' "${TMPDIR:-/tmp}/c5ledger/w1.txt"
+
+P="./NUCLEO-C562RE.ioc2"; cube cube-agentic-ai-mx2-skill --check-pins -p "$P"; echo; cube cube-agentic-ai-mx2-skill --check-gpio-mode-path -p "$P" --pin PA5; echo; cube cube-agentic-ai-mx2-skill --check-gpio-mode-path -p "$P" --pin PC13; echo; cube cube-agentic-ai-mx2-skill --list-parameters -p "$P" -r default_gpio_group_id --match '^pins/(PA5|PC13)/(basic/(mode|pull)|label_name)$'; echo; cube cube-agentic-ai-mx2-skill --list-parameters -p "$P" -r USART2 --match '^basic/(baud_rate|parity|word_length|stop_bit|direction)$'
+
+P="./NUCLEO-C562RE.ioc2"; L="${TMPDIR:-/tmp}/c5ledger/w2.txt"; cube --with 1.2.0 mx sw-config set-multiple-parameters -p "$P" -r default_gpio_group_id --parameters '[{"path":"pins/PA5/basic/mode","value":"OUTPUT"},{"path":"pins/PA5/label_name","value":"[\"LD2\"]"},{"path":"pins/PC13/basic/mode","value":"INPUT"},{"path":"pins/PC13/label_name","value":"[\"B1\"]"}]' > "$L" 2>&1 && cube --with 1.2.0 mx project save -p "$P" >> "$L" 2>&1; echo rc=$?; grep -oE '"status": ?"[a-z]+"|"message": ?"[^"]{0,300}"' "$L"
+
+P="./NUCLEO-C562RE.ioc2"; L="${TMPDIR:-/tmp}/c5ledger/w3.txt"; cube --with 1.2.0 mx sw-config set-parameter-value -p "$P" -r default_gpio_group_id --parameter-path "pins/PC13 (B1)/basic/enable_exti" -v true > "$L" 2>&1 || cube --with 1.2.0 mx sw-config set-parameter-value -p "$P" -r default_gpio_group_id --parameter-path "pins/PC13/basic/enable_exti" -v true >> "$L" 2>&1; R=$?; cube --with 1.2.0 mx project save -p "$P" >> "$L" 2>&1; echo rc=$R; grep -oE '"status": ?"[a-z]+"|"message": ?"[^"]{0,300}"' "$L"
+
+cube cube-agentic-ai-mx2-skill --list-parameters -p "./NUCLEO-C562RE.ioc2" -r default_gpio_group_id --match '^pins/PC13/basic/(enable_exti|exti_config.*)$'
+
+P="./NUCLEO-C562RE.ioc2"; L="${TMPDIR:-/tmp}/c5ledger/w4.txt"; cube --with 1.2.0 mx sw-config set-multiple-parameters -p "$P" -r default_gpio_group_id --parameters '[{"path":"pins/PC13/basic/exti_config@/Exti line/basic/mode","value":"INTERRUPT"},{"path":"pins/PC13/basic/exti_config@/Exti line/basic/trigger_detection","value":"RISING"}]' > "$L" 2>&1 && cube --with 1.2.0 mx project save -p "$P" >> "$L" 2>&1 && ( cube cube-agentic-ai-mx2-skill --check-pins -p "$P" --pins PA5,PC13,PA2,PA3; cube cube-agentic-ai-mx2-skill --check-generate -p "$P" ); echo rc=$?; grep -oE '"status": ?"[a-z]+"|"message": ?"[^"]{0,300}"' "$L"
+
+P="./NUCLEO-C562RE.ioc2"; L="${TMPDIR:-/tmp}/c5ledger/gen.txt"; cube --with 1.2.0 mx ide-project generate -p "$P" --format CMake --destination "." --force --diff overwrite_with_backup --source include-packs-from-local --build-target ".debug_GCC+NUCLEO-C562RE" > "$L" 2>&1 && cube --with 1.2.0 mx project save -p "$P" >> "$L" 2>&1; echo rc=$?; grep -oE '"status": ?"[a-z]+"|"message": ?"[^"]{0,300}"' "$L"; git status --short; find . -name "*_bckp" -not -path "./build/*"; grep -rl --include="*.c" "information missing in CubeMX2 interface" . ; ls generated/hal

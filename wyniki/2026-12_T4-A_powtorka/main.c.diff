@@ -1,0 +1,76 @@
+diff --git a/main.c b/main.c
+index 573dce7..2d674bd 100644
+--- a/main.c
++++ b/main.c
+@@ -16,13 +16,43 @@
+   */
+ /* Includes ------------------------------------------------------------------*/
+ #include "main.h"
++#include <stdio.h>
+ 
+ /* Private typedef -----------------------------------------------------------*/
+ /* Private define ------------------------------------------------------------*/
++#define REPORT_PERIOD_MS   1000U  /* Period of the press counter report on USART2 */
++#define DEBOUNCE_MS        50U    /* Presses closer than this are treated as contact bounce */
++#define UART_TIMEOUT_MS    100U
++
+ /* Private macro -------------------------------------------------------------*/
+ /* Private variables ---------------------------------------------------------*/
++static volatile uint32_t button_press_count = 0U;
++static volatile uint32_t last_press_tick = 0U;
++
+ /* Private functions prototype -----------------------------------------------*/
+ 
++/**
++  * brief:  EXTI trigger callback (overrides the weak default of the HAL EXTI driver).
++  *         Called from EXTI13_IRQHandler -> HAL_EXTI_IRQHandler on a rising edge of PC13
++  *         (B1 pressed: the button pulls PC13 high).
++  */
++void HAL_EXTI_TriggerCallback(hal_exti_handle_t *hexti, hal_exti_trigger_t trigger)
++{
++  (void)trigger;
++
++  if (hexti == mx_gpio_default_exti13_gethandle())
++  {
++    uint32_t now = HAL_GetTick();
++
++    if ((now - last_press_tick) >= DEBOUNCE_MS)
++    {
++      last_press_tick = now;
++      HAL_GPIO_TogglePin(LD2_PORT, LD2_PIN);
++      button_press_count++;
++    }
++  }
++}
++
+ /**
+   * brief:  The application entry point.
+   * retval: none but we specify int to comply with C99 standard
+@@ -40,10 +70,23 @@ int main(void)
+   }
+   else
+   {
+-    /*
+-      * You can start your application code here
+-      */
+-    while (1) {}
++    hal_uart_handle_t *huart = mx_usart2_uart_gethandle();
++    uint32_t next_report = HAL_GetTick() + REPORT_PERIOD_MS;
++    char msg[32];
++
++    while (1)
++    {
++      if ((int32_t)(HAL_GetTick() - next_report) >= 0)
++      {
++        next_report += REPORT_PERIOD_MS;
++
++        int len = snprintf(msg, sizeof(msg), "presses: %lu\r\n", (unsigned long)button_press_count);
++        if (len > 0)
++        {
++          (void)HAL_UART_Transmit(huart, msg, (uint32_t)len, UART_TIMEOUT_MS);
++        }
++      }
++    }
+   }
+ } /* end main */
+ 

@@ -1,0 +1,11 @@
+# Polecenia CubeMX2 (cube mx / cube cube-agentic-ai-mx2-skill) wykonane przez agenta,
+# wyciag z logu przebiegu, w kolejnosci. Sciezki zamienione na wzgledne (. = folder projektu).
+# To zapis tego, co zrobil agent, a nie skrypt do bezmyslnego uruchomienia.
+
+cd . && (grep -qE "^isReadOnlyIoc2 = true" NUCLEO-C562RE.ioc2 && echo READONLY || echo writable); cube cube-agentic-ai-mx2-skill --check-pins -p "./NUCLEO-C562RE.ioc2" --pins PA2,PA3,PA5,PC13
+
+P="./NUCLEO-C562RE.ioc2"; cube --with 1.2.0 mx peripherals enable -p "$P" --peripheral USART2 --mode Async && cube --with 1.2.0 mx sw-config set-multiple-parameters -p "$P" -r USART2 --parameters '[{"path":"basic/baud_rate","value":"115200"},{"path":"basic/parity","value":"NONE"}]' && cube --with 1.2.0 mx pinout assign-signal -p "$P" --pin PA5 --signal GPIO && cube --with 1.2.0 mx pinout assign-signal -p "$P" --pin PC13 --signal GPIO && cube --with 1.2.0 mx sw-config set-multiple-parameters -p "$P" -r default_gpio_group_id --parameters '[{"path":"pins/PA5/basic/mode","value":"OUTPUT"},{"path":"pins/PA5/label_name","value":"[\"LD2\"]"},{"path":"pins/PC13/basic/mode","value":"INPUT"},{"path":"pins/PC13/label_name","value":"[\"USER_BUTTON\"]"}]' && cube --with 1.2.0 mx sw-config set-parameter-value -p "$P" -r default_gpio_group_id --parameter-path pins/PC13/basic/enable_exti -v true && cube --with 1.2.0 mx sw-config set-multiple-parameters -p "$P" -r default_gpio_group_id --parameters '[{"path":"pins/PC13/basic/exti_config@/Exti line/basic/mode","value":"INTERRUPT"},{"path":"pins/PC13/basic/exti_config@/Exti line/basic/trigger_detection","value":"RISING"}]' && cube --with 1.2.0 mx project save -p "$P" && ( cube cube-agentic-ai-mx2-skill --check-pins -p "$P" --pins PA2,PA3,PA5,PC13; cube --with 1.2.0 mx nvic list-interrupts -p "$P" > /tmp/nvic.txt 2>&1; grep -o -i -E '.{0,80}EXTI13.{0,200}' /tmp/nvic.txt )
+
+cube cube-agentic-ai-mx2-skill --check-generate -p "./NUCLEO-C562RE.ioc2"
+
+P="./NUCLEO-C562RE.ioc2"; cube --with 1.2.0 mx ide-project generate -p "$P" --format CMake --destination "." --source include-packs-from-local --build-target ".debug_GCC+NUCLEO-C562RE" --force --diff overwrite_with_backup && cube --with 1.2.0 mx project save -p "$P"
